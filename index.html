@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notepad</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f0f0;
+            overflow: hidden;
+        }
+
+        .notepad-window {
+            width: 100vw;
+            height: 100vh;
+            background: white;
+            border: 2px solid #c0c0c0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .title-bar {
+            background: linear-gradient(to bottom, #0078d4, #106ebe);
+            color: white;
+            padding: 5px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 2px;
+        }
+
+        .control-btn {
+            width: 20px;
+            height: 20px;
+            background: #c0c0c0;
+            border: 1px solid #808080;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: black;
+        }
+
+        .control-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .menu-bar {
+            background: #f0f0f0;
+            border-bottom: 1px solid #c0c0c0;
+            display: flex;
+            padding: 2px;
+        }
+
+        .menu-item {
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 14px;
+            position: relative;
+        }
+
+        .menu-item:hover {
+            background: #e1f5fe;
+        }
+
+        .dropdown {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: white;
+            border: 1px solid #c0c0c0;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+            min-width: 180px;
+            z-index: 1000;
+        }
+
+        .dropdown-item {
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .dropdown-item:hover {
+            background: #e1f5fe;
+        }
+
+        .dropdown-separator {
+            height: 1px;
+            background: #c0c0c0;
+            margin: 2px 0;
+        }
+
+        .toolbar {
+            background: #f8f8f8;
+            border-bottom: 1px solid #c0c0c0;
+            padding: 4px;
+            display: flex;
+            gap: 2px;
+        }
+
+        .toolbar-btn {
+            padding: 4px 8px;
+            border: 1px solid transparent;
+            background: transparent;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .toolbar-btn:hover {
+            border: 1px solid #c0c0c0;
+            background: #e8e8e8;
+        }
+
+        .status-bar {
+            background: #f0f0f0;
+            border-top: 1px solid #c0c0c0;
+            padding: 4px 8px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .text-area {
+            flex: 1;
+            padding: 8px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            border: none;
+            outline: none;
+            resize: none;
+            line-height: 1.4;
+        }
+
+        .hidden-input {
+            position: absolute;
+            left: -9999px;
+            opacity: 0;
+        }
+
+        .find-dialog {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border: 2px solid #c0c0c0;
+            padding: 20px;
+            box-shadow: 4px 4px 10px rgba(0,0,0,0.3);
+            z-index: 2000;
+        }
+
+        .dialog-row {
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dialog-input {
+            padding: 4px;
+            border: 1px solid #c0c0c0;
+            width: 200px;
+        }
+
+        .dialog-btn {
+            padding: 6px 16px;
+            border: 1px solid #c0c0c0;
+            background: #f0f0f0;
+            cursor: pointer;
+        }
+
+        .dialog-btn:hover {
+            background: #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div class="notepad-window">
+        <div class="title-bar">
+            <span id="window-title">Untitled - Notepad</span>
+            <div class="window-controls">
+                <div class="control-btn">_</div>
+                <div class="control-btn">□</div>
+                <div class="control-btn">×</div>
+            </div>
+        </div>
+
+        <div class="menu-bar">
+            <div class="menu-item" onclick="toggleDropdown('file-menu')">
+                File
+                <div class="dropdown" id="file-menu">
+                    <div class="dropdown-item" onclick="newFile()">New <span>Ctrl+N</span></div>
+                    <div class="dropdown-item" onclick="openFile()">Open... <span>Ctrl+O</span></div>
+                    <div class="dropdown-item" onclick="saveFile()">Save <span>Ctrl+S</span></div>
+                    <div class="dropdown-item" onclick="saveAsFile()">Save As...</div>
+                    <div class="dropdown-separator"></div>
+                    <div class="dropdown-item" onclick="printFile()">Print... <span>Ctrl+P</span></div>
+                    <div class="dropdown-separator"></div>
+                    <div class="dropdown-item" onclick="exitApp()">Exit</div>
+                </div>
+            </div>
+            <div class="menu-item" onclick="toggleDropdown('edit-menu')">
+                Edit
+                <div class="dropdown" id="edit-menu">
+                    <div class="dropdown-item" onclick="undoAction()">Undo <span>Ctrl+Z</span></div>
+                    <div class="dropdown-separator"></div>
+                    <div class="dropdown-item" onclick="cutText()">Cut <span>Ctrl+X</span></div>
+                    <div class="dropdown-item" onclick="copyText()">Copy <span>Ctrl+C</span></div>
+                    <div class="dropdown-item" onclick="pasteText()">Paste <span>Ctrl+V</span></div>
+                    <div class="dropdown-item" onclick="deleteText()">Delete <span>Del</span></div>
+                    <div class="dropdown-separator"></div>
+                    <div class="dropdown-item" onclick="selectAllText()">Select All <span>Ctrl+A</span></div>
+                    <div class="dropdown-item" onclick="showFindDialog()">Find... <span>Ctrl+F</span></div>
+                    <div class="dropdown-item" onclick="showReplaceDialog()">Replace... <span>Ctrl+H</span></div>
+                </div>
+            </div>
+            <div class="menu-item" onclick="toggleDropdown('format-menu')">
+                Format
+                <div class="dropdown" id="format-menu">
+                    <div class="dropdown-item" onclick="toggleWordWrap()">Word Wrap</div>
+                    <div class="dropdown-item" onclick="changeFont()">Font...</div>
+                </div>
+            </div>
+            <div class="menu-item" onclick="toggleDropdown('view-menu')">
+                View
+                <div class="dropdown" id="view-menu">
+                    <div class="dropdown-item" onclick="toggleStatusBar()">Status Bar</div>
+                </div>
+            </div>
+            <div class="menu-item" onclick="toggleDropdown('help-menu')">
+                Help
+                <div class="dropdown" id="help-menu">
+                    <div class="dropdown-item" onclick="showAbout()">About Notepad</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <button class="toolbar-btn" onclick="newFile()" title="New">New</button>
+            <button class="toolbar-btn" onclick="openFile()" title="Open">Open</button>
+            <button class="toolbar-btn" onclick="saveFile()" title="Save">Save</button>
+            <button class="toolbar-btn" onclick="cutText()" title="Cut">Cut</button>
+            <button class="toolbar-btn" onclick="copyText()" title="Copy">Copy</button>
+            <button class="toolbar-btn" onclick="pasteText()" title="Paste">Paste</button>
+            <button class="toolbar-btn" onclick="undoAction()" title="Undo">Undo</button>
+            <button class="toolbar-btn" onclick="showFindDialog()" title="Find">Find</button>
+        </div>
+
+        <textarea class="text-area" id="text-area" placeholder="Start typing..."></textarea>
+
+        <div class="status-bar" id="status-bar">
+            <span id="status-text">Ready</span>
+            <span id="cursor-position">Line 1, Column 1</span>
+        </div>
+    </div>
+
+    <input type="file" class="hidden-input" id="file-input" accept=".txt">
+    
+    <div class="find-dialog" id="find-dialog">
+        <div class="dialog-row">
+            <label>Find what:</label>
+            <input type="text" class="dialog-input" id="find-input">
+        </div>
+        <div class="dialog-row">
+            <button class="dialog-btn" onclick="findNext()">Find Next</button>
+            <button class="dialog-btn" onclick="closeFindDialog()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        let currentFileName = null;
+        let isModified = false;
+        let undoStack = [];
+        let redoStack = [];
+        let wordWrapEnabled = false;
+
+        const textArea = document.getElementById('text-area');
+        const windowTitle = document.getElementById('window-title');
+        const statusText = document.getElementById('status-text');
+        const cursorPosition = document.getElementById('cursor-position');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            textArea.addEventListener('input', handleTextChange);
+            textArea.addEventListener('keyup', updateCursorPosition);
+            textArea.addEventListener('click', updateCursorPosition);
+            textArea.addEventListener('scroll', updateCursorPosition);
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', handleKeyboardShortcuts);
+            
+            // Close dropdowns when clicking elsewhere
+            document.addEventListener('click', closeAllDropdowns);
+            
+            updateTitle();
+            updateCursorPosition();
+        });
+
+        function handleTextChange() {
+            if (!isModified) {
+                isModified = true;
+                updateTitle();
+            }
+            updateStatus('Modified');
+        }
+
+        function updateTitle() {
+            const title = (currentFileName || 'Untitled') + (isModified ? ' *' : '') + ' - Notepad';
+            windowTitle.textContent = title;
+        }
+
+        function updateStatus(message) {
+            statusText.textContent = message;
+            setTimeout(() => statusText.textContent = 'Ready', 2000);
+        }
+
+        function updateCursorPosition() {
+            const pos = textArea.selectionStart;
+            const lines = textArea.value.substr(0, pos).split('\n');
+            const line = lines.length;
+            const column = lines[lines.length - 1].length + 1;
+            cursorPosition.textContent = `Line ${line}, Column ${column}`;
+        }
+
+        function toggleDropdown(menuId) {
+            closeAllDropdowns();
+            const dropdown = document.getElementById(menuId);
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function closeAllDropdowns() {
+            const dropdowns = document.querySelectorAll('.dropdown');
+            dropdowns.forEach(dropdown => dropdown.style.display = 'none');
+        }
+
+        function handleKeyboardShortcuts(e) {
+            if (e.ctrlKey) {
+                switch(e.key) {
+                    case 'n':
+                        e.preventDefault();
+                        newFile();
+                        break;
+                    case 'o':
+                        e.preventDefault();
+                        openFile();
+                        break;
+                    case 's':
+                        e.preventDefault();
+                        saveFile();
+                        break;
+                    case 'z':
+                        e.preventDefault();
+                        undoAction();
+                        break;
+                    case 'x':
+                        e.preventDefault();
+                        cutText();
+                        break;
+                    case 'c':
+                        e.preventDefault();
+                        copyText();
+                        break;
+                    case 'v':
+                        e.preventDefault();
+                        pasteText();
+                        break;
+                    case 'a':
+                        e.preventDefault();
+                        selectAllText();
+                        break;
+                    case 'f':
+                        e.preventDefault();
+                        showFindDialog();
+                        break;
+                    case 'h':
+                        e.preventDefault();
+                        showReplaceDialog();
+                        break;
+                }
+            }
+        }
+
+        // File operations
+        function newFile() {
+            if (isModified && !confirm('Do you want to save changes?')) {
+                return;
+            }
+            textArea.value = '';
+            currentFileName = null;
+            isModified = false;
+            updateTitle();
+            updateStatus('New file created');
+            closeAllDropdowns();
+        }
+
+        function openFile() {
+            if (isModified && !confirm('Do you want to save changes?')) {
+                return;
+            }
+            const fileInput = document.getElementById('file-input');
+            fileInput.onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        textArea.value = e.target.result;
+                        currentFileName = file.name;
+                        isModified = false;
+                        updateTitle();
+                        updateStatus('File opened');
+                    };
+                    reader.readAsText(file);
+                }
+                fileInput.value = '';
+            };
+            fileInput.click();
+            closeAllDropdowns();
+        }
+
+        function saveFile() {
+            if (currentFileName) {
+                downloadFile(textArea.value, currentFileName);
+            } else {
+                saveAsFile();
+            }
+            closeAllDropdowns();
+        }
+
+        function saveAsFile() {
+            const fileName = prompt('Enter filename:', currentFileName || 'document.txt');
+            if (fileName) {
+                downloadFile(textArea.value, fileName);
+                currentFileName = fileName;
+                isModified = false;
+                updateTitle();
+                updateStatus('File saved');
+            }
+            closeAllDropdowns();
+        }
+
+        function downloadFile(content, fileName) {
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function printFile() {
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head><title>Print - ${currentFileName || 'Untitled'}</title></head>
+                <body style="font-family: Courier New; white-space: pre-wrap;">
+                ${textArea.value}
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+            closeAllDropdowns();
+        }
+
+        function exitApp() {
+            if (isModified && !confirm('Do you want to save changes before exiting?')) {
+                return;
+            }
+            window.close();
+            closeAllDropdowns();
+        }
+
+        // Edit operations
+        function undoAction() {
+            document.execCommand('undo');
+            updateStatus('Undo');
+            closeAllDropdowns();
+        }
+
+        function cutText() {
+            document.execCommand('cut');
+            updateStatus('Cut');
+            closeAllDropdowns();
+        }
+
+        function copyText() {
+            document.execCommand('copy');
+            updateStatus('Copied');
+            closeAllDropdowns();
+        }
+
+        function pasteText() {
+            navigator.clipboard.readText().then(text => {
+                const start = textArea.selectionStart;
+                const end = textArea.selectionEnd;
+                textArea.value = textArea.value.substring(0, start) + text + textArea.value.substring(end);
+                textArea.selectionStart = textArea.selectionEnd = start + text.length;
+                handleTextChange();
+                updateStatus('Pasted');
+            });
+            closeAllDropdowns();
+        }
+
+        function deleteText() {
+            const start = textArea.selectionStart;
+            const end = textArea.selectionEnd;
+            if (start !== end) {
+                textArea.value = textArea.value.substring(0, start) + textArea.value.substring(end);
+                textArea.selectionStart = textArea.selectionEnd = start;
+                handleTextChange();
+            }
+            closeAllDropdowns();
+        }
+
+        function selectAllText() {
+            textArea.select();
+            updateStatus('All text selected');
+            closeAllDropdowns();
+        }
+
+        // Find functionality
+        function showFindDialog() {
+            document.getElementById('find-dialog').style.display = 'block';
+            document.getElementById('find-input').focus();
+            closeAllDropdowns();
+        }
+
+        function closeFindDialog() {
+            document.getElementById('find-dialog').style.display = 'none';
+        }
+
+        function findNext() {
+            const searchText = document.getElementById('find-input').value;
+            const text = textArea.value;
+            const currentPos = textArea.selectionEnd;
+            
+            if (searchText) {
+                const index = text.indexOf(searchText, currentPos);
+                if (index !== -1) {
+                    textArea.setSelectionRange(index, index + searchText.length);
+                    textArea.focus();
+                    updateStatus('Found');
+                } else {
+                    const indexFromStart = text.indexOf(searchText, 0);
+                    if (indexFromStart !== -1) {
+                        textArea.setSelectionRange(indexFromStart, indexFromStart + searchText.length);
+                        textArea.focus();
+                        updateStatus('Found (wrapped)');
+                    } else {
+                        updateStatus('Not found');
+                    }
+                }
+            }
+        }
+
+        function showReplaceDialog() {
+            alert('Replace functionality would open a replace dialog');
+            closeAllDropdowns();
+        }
+
+        // Format operations
+        function toggleWordWrap() {
+            wordWrapEnabled = !wordWrapEnabled;
+            textArea.style.whiteSpace = wordWrapEnabled ? 'pre-wrap' : 'pre';
+            textArea.style.overflowX = wordWrapEnabled ? 'hidden' : 'auto';
+            updateStatus(`Word wrap ${wordWrapEnabled ? 'enabled' : 'disabled'}`);
+            closeAllDropdowns();
+        }
+
+        function changeFont() {
+            const fontSize = prompt('Enter font size (px):', '14');
+            if (fontSize && !isNaN(fontSize)) {
+                textArea.style.fontSize = fontSize + 'px';
+                updateStatus('Font changed');
+            }
+            closeAllDropdowns();
+        }
+
+        // View operations
+        function toggleStatusBar() {
+            const statusBar = document.getElementById('status-bar');
+            statusBar.style.display = statusBar.style.display === 'none' ? 'flex' : 'none';
+            closeAllDropdowns();
+        }
+
+        // Help operations
+        function showAbout() {
+            alert('Notepad Clone v1.0\nA simple text editor built with HTML, CSS, and JavaScript');
+            closeAllDropdowns();
+        }
+    </script>
+</body>
+</html>
